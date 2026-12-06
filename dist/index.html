@@ -1,66 +1,185 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="it">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#f6eee7">
+<meta name="theme-color" content="#f1e2e5">
 <title>Io & Mavi · Photobooth</title>
 <meta name="description" content="Quattro pose da fare in due, anche da lontano.">
 <style>
-:root{color-scheme:light;--paper:#f6eee7;--white:#fdf8f3;--ink:#271e1d;--red:#8f2f43;--line:#d8c6bc;--muted:#6d5855;--pink:#edceb8}
-*{box-sizing:border-box}
-body{margin:0;background:var(--paper);color:var(--ink);font:1rem/1.5 system-ui,sans-serif}
-button,input{font:inherit}
-button{cursor:pointer}
-button:focus-visible,summary:focus-visible{outline:3px solid var(--red);outline-offset:4px}
-button:disabled{opacity:.55;cursor:wait}
-.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 5vw;border-bottom:1px solid var(--line);font-size:.875rem}
-.brand{font-family:Georgia,serif;font-weight:bold;font-size:1.23rem}
-.brand span,.top-label{color:var(--red)}
-main{max-width:1180px;min-height:calc(100svh - 70px);margin:auto;display:grid;grid-template-columns:1fr minmax(295px,402px) minmax(130px,.56fr);align-items:center;gap:clamp(20px,4vw,70px);padding:36px 36px 48px}
-.intro{max-width:345px}
-.kicker,.stamp,.tape,.side-title{font-size:.875rem;font-weight:650;letter-spacing:.08em;text-transform:uppercase}
-.kicker,.side-title{color:var(--red)}
-h1{font:normal clamp(3rem,5.6vw,5.3rem)/.87 Georgia,serif;letter-spacing:-.08em;margin:19px 0 24px;text-wrap:balance}
-.description{color:var(--muted);max-width:30ch;margin-bottom:24px}
-.actions{display:flex;align-items:flex-start;flex-wrap:wrap;gap:9px}
-.primary,.secondary{padding:10px 16px;min-height:44px;border:1px solid var(--red);border-radius:8px;font-weight:650}
-.primary{color:white;background:var(--red)}
-.primary:hover{background:#732336}
-.secondary{background:transparent;color:var(--red)}
-.secondary:hover{background:#eddcd2}
-.extras{margin-top:16px}
-.link{border:0;background:none;color:var(--muted);text-decoration:underline;text-underline-offset:3px;padding:5px 0}
-.message{margin:14px 0 0;color:var(--red);font-size:.92rem}
-.message:empty{display:none}
-.strip{margin:0;position:relative;padding:16px;background:var(--white);border:1px solid var(--line);box-shadow:8px 11px 0 #e7d8cf;isolation:isolate}
-.tape{display:flex;justify-content:space-between;gap:8px;color:var(--red);padding-bottom:10px}
-.frames{display:grid;gap:5px}
-.pose{display:grid;grid-template-columns:1fr 1fr;gap:3px;background:var(--white)}
-.cell{position:relative;display:grid;place-items:center;overflow:hidden;aspect-ratio:4/3;background:#30282b;color:#ebdcd3}
-.cell:nth-child(2){background:#453539}
-.cell img,.cell video{position:absolute;width:100%;height:100%;object-fit:cover}
-.cell video{filter:grayscale(1);transform:scaleX(-1)}
-.cell strong{position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-size:clamp(3rem,8vw,5rem);line-height:1;text-shadow:0 2px 12px #100c10;background:#24191c33}
-.cell small{border:1px solid #fff4;padding:2px 7px;border-radius:20px;font-size:.79rem}
-.cell.flash::after{content:"";position:absolute;inset:0;background:white;animation:flash .4s ease-out forwards}
-@keyframes flash{to{opacity:0}}
-.stamp{display:flex;justify-content:space-between;align-items:center;padding-top:10px;color:var(--red)}
-.stamp span:last-child{font-family:Georgia,serif;font-size:1.1rem;letter-spacing:0;text-transform:none}
-.notes{align-self:center;color:var(--muted);font-size:.92rem}
-.notes p{margin:7px 0}
-.notes strong{color:var(--ink)}
-.sound{display:flex;gap:7px;align-items:center;margin-top:22px;cursor:pointer}
-.sound input{width:17px;height:17px;accent-color:var(--red)}
-.upload{max-width:27ch}
-[hidden]{display:none!important}
-@media(max-width:900px){main{grid-template-columns:minmax(210px,1fr) minmax(260px,1.15fr);max-width:760px}.notes{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:14px}.sound{margin:0}}
-@media(max-width:580px){main{grid-template-columns:1fr;gap:23px;padding:24px 20px 34px;max-width:455px}.top{padding:13px 20px}.intro{max-width:none}h1{margin:11px 0 12px;font-size:3.2rem}.description{margin:0 0 14px;max-width:38ch}.extras{margin-top:8px}.strip{padding:11px}.notes{font-size:.87rem}.notes p{margin:3px 0}main[data-state="shooting"] .strip{grid-row:1}main[data-state="shooting"] .notes{display:none}}
-@media(prefers-reduced-motion:reduce){.cell.flash::after{animation:none;display:none}}
+:root {
+  color-scheme: light;
+  --backdrop: #f1e2e5;
+  --paper: #fffaf8;
+  --ink: #211b1e;
+  --muted: #68575f;
+  --accent: #762f49;
+  --camera: #171316;
+  --stripe: #e5d6d9;
+  --display: "Arial Black", "Avenir Next Condensed", Arial, sans-serif;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--backdrop);
+  color: var(--ink);
+  font: 1rem/1.48 Arial, sans-serif;
+}
+button, input { font: inherit; }
+button { cursor: pointer; }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+button:disabled { opacity: .57; cursor: wait; }
+main {
+  display: grid;
+  grid-template-columns: minmax(205px, 1fr) clamp(220px, calc((100svh - 90px) / 2), 350px) minmax(165px, 1fr);
+  align-items: center;
+  gap: clamp(24px, 4vw, 68px);
+  width: min(100%, 1450px);
+  min-height: 100svh;
+  margin: auto;
+  padding: 28px clamp(24px, 5vw, 88px);
+}
+.intro { max-width: 325px; }
+.wordmark {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--accent);
+  font-size: .875rem;
+  font-weight: 700;
+}
+.wordmark span { font-size: 1.65rem; line-height: 1; }
+h1, .pose-guide {
+  font-family: var(--display);
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: -.065em;
+}
+h1 {
+  margin: 16px 0 15px;
+  font-size: clamp(2.15rem, 3.35vw, 3.75rem);
+  line-height: .96;
+  white-space: pre-line;
+}
+.description {
+  color: var(--muted);
+  max-width: 29ch;
+  margin: 0 0 18px;
+}
+.actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.primary, .secondary {
+  min-height: 42px;
+  padding: 8px 15px;
+  border: 1px solid var(--ink);
+  border-radius: 100px;
+  font-size: .875rem;
+  font-weight: 700;
+}
+.primary { background: var(--ink); color: var(--paper); }
+.primary:hover { background: var(--accent); border-color: var(--accent); }
+.secondary { background: transparent; color: var(--ink); }
+.secondary:hover { background: var(--paper); }
+.extras { margin-top: 7px; }
+.link {
+  min-height: 34px;
+  border: 0;
+  padding: 4px 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: .875rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.message { margin: 8px 0 0; color: var(--accent); font-size: .9rem; }
+.message:empty { display: none; }
+.strip {
+  position: relative;
+  margin: 0;
+  padding: 11px 11px 7px;
+  background: var(--paper);
+  box-shadow: 0 5px 16px #381b2824, inset 0 0 0 1px #fff;
+}
+.frames { display: grid; gap: 5px; }
+.pose { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: #40363c; }
+.cell {
+  position: relative;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  aspect-ratio: 1;
+  background: var(--camera);
+}
+.cell img, .cell video { position: absolute; width: 100%; height: 100%; object-fit: cover; }
+.cell video { filter: grayscale(1); transform: scaleX(-1); }
+.cell strong {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font: 900 clamp(2.8rem, 6vw, 5rem)/1 var(--display);
+  text-shadow: 0 2px 12px #100c10;
+  background: #16101644;
+}
+.cell.flash::after { content: ""; position: absolute; inset: 0; background: #fff; animation: flash .4s ease-out forwards; }
+@keyframes flash { to { opacity: 0; } }
+.stamp {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 7px;
+  color: var(--muted);
+  font-size: .75rem;
+  font-weight: 700;
+  letter-spacing: .13em;
+  text-transform: uppercase;
+}
+.stamp span:last-child { color: var(--accent); }
+.notes { width: min(100%, 248px); }
+.guide-label {
+  display: block;
+  margin: 0 0 4px;
+  color: var(--accent);
+  font-size: .875rem;
+  font-weight: 700;
+}
+.pose-guide { margin: 0; font-size: clamp(1.35rem, 2.15vw, 2rem); line-height: 1.03; }
+.progress { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; width: min(100%, 178px); margin-top: 12px; }
+.progress span { height: 4px; border-radius: 2px; background: #d3bac4; }
+.progress .current { background: var(--accent); }
+.progress .done { background: var(--ink); }
+.sound { display: flex; align-items: center; gap: 6px; width: fit-content; margin-top: 18px; color: var(--muted); font-size: .875rem; cursor: pointer; }
+.sound input { width: 15px; height: 15px; margin: 0; accent-color: var(--accent); }
+main[data-state="complete"] .strip { animation: develop 850ms cubic-bezier(.2,.8,.25,1) both; }
+@keyframes develop {
+  from { clip-path: inset(0 -20px 100%); transform: translateY(-13px); }
+  to { clip-path: inset(-8px -20px -20px); transform: translateY(0); }
+}
+[hidden] { display: none !important; }
+@media (max-width: 810px) {
+  main { grid-template-columns: minmax(180px, 1fr) minmax(225px, 300px); max-width: 660px; min-height: 100svh; gap: 22px 30px; }
+  .strip { grid-area: 1 / 2 / span 2; }
+  .intro { align-self: end; }
+  .notes { align-self: start; }
+}
+@media (max-width: 540px) {
+  main { grid-template-columns: 1fr; gap: 22px; max-width: 435px; padding: 24px 23px 34px; }
+  .intro, .notes, .strip { grid-area: auto; }
+  .strip { width: min(100%, 245px); justify-self: center; }
+  h1 { margin: 11px 0 9px; font-size: 2.4rem; }
+  .description { max-width: 34ch; margin-bottom: 12px; }
+  .notes { width: min(100%, 245px); justify-self: center; }
+  main[data-state="shooting"] .strip { grid-row: 2; }
+  main[data-state="shooting"] .notes { grid-row: 1; }
+  main[data-state="shooting"] .sound { margin-top: 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cell.flash::after { display: none; }
+  main[data-state="complete"] .strip { animation: none; }
+}
 </style>
 </head>
 <body>
-<header class="top"><div class="brand">Io <span>&amp;</span> Mavi</div><div class="top-label">Photobooth a distanza</div></header>
 <main id="app"></main>
 <script id="invitation" type="application/json">{}</script>
 <script>
@@ -86,11 +205,11 @@ video.muted = true;
 video.playsInline = true;
 
 const title = {
-  idle: 'Quattro pose, due posti.',
-  waiting: 'La tua metà ti aspetta.',
-  shooting: 'Pronti a posare?',
-  ready: 'La tua metà è pronta.',
-  complete: 'Finalmente insieme.'
+  idle: 'Quattro pose\na distanza',
+  waiting: 'La tua metà\nti aspetta',
+  shooting: 'In posa',
+  ready: 'Metà striscia\npronta',
+  complete: 'Finalmente\ninsieme'
 };
 const description = {
   idle: 'Scatta la tua metà della striscia e invita Mavi a completarla.',
@@ -102,12 +221,13 @@ const description = {
 
 function render() {
   app.dataset.state = state;
-  app.innerHTML = '<section class="intro"><div class="kicker">Una striscia per due</div>' +
+  app.innerHTML = '<section class="intro"><div class="wordmark"><span aria-hidden="true">✦</span> Io &amp; Mavi</div>' +
     '<h1></h1><p class="description"></p><div class="actions"></div><div class="extras"></div>' +
     '<p class="message" role="status" aria-live="polite"></p></section>' +
-    '<figure class="strip" aria-label="Striscia con quattro pose"><div class="tape"><span>Prima metà</span><span>Seconda metà</span></div>' +
-    '<div class="frames"></div><figcaption class="stamp"><span>Io &amp; Mavi</span><span>in quattro pose</span></figcaption></figure>' +
-    '<aside class="notes"><div><div class="side-title">In cabina</div><p><strong>4 pose</strong> · bianco e nero</p></div>' +
+    '<figure class="strip" aria-label="Striscia con quattro pose"><div class="frames"></div>' +
+    '<figcaption class="stamp"><span>Io + Mavi</span><span>♥</span></figcaption></figure>' +
+    '<aside class="notes"><div class="guide-label"></div><p class="pose-guide"></p>' +
+    '<div class="progress" aria-hidden="true"><span></span><span></span><span></span><span></span></div>' +
     '<label class="sound"><input type="checkbox"> Suono</label></aside>';
   app.querySelector('h1').textContent = title[state];
   app.querySelector('.description').textContent = description[state];
@@ -153,7 +273,26 @@ function addUpload(container) {
   addButton(container, 'Carica quattro foto', 'link', () => input.click());
 }
 
+const posePrompts = ['Fai metà cuore', 'Guarda di lato', 'Mani sulle guance', 'Fatevi ridere'];
+
+function updateGuide() {
+  const capturing = state === 'shooting';
+  const received = state === 'ready' || state === 'complete';
+  const shots = state === 'complete' || state === 'ready' ? count :
+    capturing ? active + Number(remaining === 0) : 0;
+  app.querySelector('.guide-label').textContent = received ? 'Scatti completati' :
+    'Posa ' + (capturing ? active + 1 : 1) + ' di ' + count;
+  app.querySelector('.pose-guide').textContent =
+    state === 'ready' ? 'Tocca a Mavi' : state === 'complete' ? 'La striscia è pronta' : posePrompts[capturing ? active : 0];
+  const bars = app.querySelectorAll('.progress span');
+  bars.forEach((bar, index) => {
+    bar.classList.toggle('done', index < shots);
+    bar.classList.toggle('current', index === shots);
+  });
+}
+
 function renderFrames() {
+  updateGuide();
   const frames = app.querySelector('.frames');
   const participant = first.length === count ? 1 : 0;
   frames.replaceChildren();
@@ -168,17 +307,11 @@ function renderFrames() {
         image.src = photos[index];
         image.alt = 'Posa ' + (index + 1) + ', ' + (column === 0 ? 'prima' : 'seconda') + ' metà';
         cell.append(image);
-      } else if (state === 'shooting' && index === active && column === participant) {
+      } else if (state === 'shooting' && remaining > 0 && index === active && column === participant) {
         cell.append(video);
-        if (remaining > 0) {
-          const number = document.createElement('strong');
-          number.textContent = remaining;
-          cell.append(number);
-        }
-      } else {
-        const label = document.createElement('small');
-        label.textContent = 'Posa ' + (index + 1);
-        cell.append(label);
+        const number = document.createElement('strong');
+        number.textContent = remaining;
+        cell.append(number);
       }
       row.append(cell);
     });
@@ -285,6 +418,7 @@ async function start(button) {
         if (ticket !== run) return;
       }
       photos.push(crop(video, video.videoWidth, video.videoHeight, 660, true));
+      remaining = 0;
       tone([523.25, 659.25, 783.99], .45);
       renderFrames();
       const column = photos === first ? 0 : 1;
@@ -423,29 +557,33 @@ async function downloadStrip(button) {
   button.disabled = true;
   try {
     const width = 660;
-    const height = 495;
+    const height = 660;
     const pad = 44;
-    const gap = 12;
-    const header = 92;
-    const footer = 106;
+    const rowGap = 18;
+    const columnGap = 4;
+    const header = 44;
+    const footer = 80;
     const canvas = document.createElement('canvas');
-    canvas.width = width * 2 + pad * 2 + gap;
-    canvas.height = header + height * count + gap * (count - 1) + footer;
+    canvas.width = width * 2 + pad * 2 + columnGap;
+    canvas.height = header + height * count + rowGap * (count - 1) + footer;
     const ctx = canvas.getContext('2d');
-    ctx.fillStyle = '#fdf8f3';
+    ctx.fillStyle = '#fffaf8';
     ctx.fillRect(0,0,canvas.width,canvas.height);
     const images = await Promise.all([...first, ...second].map(loadImage));
     for (let column = 0; column < 2; column++) {
       for (let row = 0; row < count; row++) {
-        ctx.drawImage(images[column * count + row], pad + column * (width + gap), header + row * (height + gap), width, height);
+        const image = images[column * count + row];
+        const side = Math.min(image.naturalWidth, image.naturalHeight);
+        ctx.drawImage(image, (image.naturalWidth - side) / 2, (image.naturalHeight - side) / 2,
+          side, side, pad + column * (width + columnGap), header + row * (height + rowGap), width, height);
       }
     }
-    ctx.fillStyle = '#8f2f43';
-    ctx.font = '32px Georgia';
-    ctx.fillText('Io & Mavi', pad, 62);
-    ctx.font = '24px system-ui';
+    ctx.fillStyle = '#211b1e';
+    ctx.font = '700 24px Arial';
+    ctx.fillText('IO + MAVI', pad, canvas.height - 32);
+    ctx.fillStyle = '#762f49';
     ctx.textAlign = 'right';
-    ctx.fillText('QUATTRO POSE IN DUE', canvas.width - pad, canvas.height - 45);
+    ctx.fillText('♥', canvas.width - pad, canvas.height - 32);
     const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
     if (!blob) throw new Error('Export unavailable');
     download(blob, 'Io e Mavi · Striscia.png');
