@@ -1,2 +1,5 @@
 /dist/server/
 /dist/.openai/
+/node_modules/
+/.vercel/
+/.env*.local

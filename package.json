@@ -1,0 +1,7 @@
+{
+  "name": "tuni-e-mavi-photobook",
+  "private": true,
+  "dependencies": {
+    "@vercel/blob": "2.9.0"
+  }
+}

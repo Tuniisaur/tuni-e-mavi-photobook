@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
 <title>Tuni e Mavi Photobook</title>
 <meta name="description" content="Scatta la tua metà, manda il link e lascia che chi lo riceve completi la posa da dove si trova.">
 <meta property="og:title" content="Ti ho lasciato metà foto ♥">
@@ -21,6 +22,11 @@ button:focus-visible,canvas:focus-visible{outline:2px solid var(--ink);outline-o
 #page{position:relative;z-index:1;height:100vh;height:100dvh;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);justify-content:center;align-items:center;gap:clamp(24px,4vw,70px);padding:20px clamp(20px,4vw,64px);transition:opacity .5s}
 .intro{display:flex;flex-direction:column;gap:18px;align-self:center;justify-self:end;width:min(100%,330px);padding-bottom:4vh}
 .photobook-name{position:absolute;top:max(20px,env(safe-area-inset-top));left:clamp(20px,4vw,64px);margin:0;color:var(--ink);font-size:clamp(17px,1.65vw,22px);font-weight:800;line-height:1.25}
+.city-entry{display:grid;gap:4px;width:min(100%,230px);font-weight:500;font-size:14px;color:var(--ink)}
+.city-entry input{min-width:0;padding:9px 11px;border:1px solid #827a71;border-radius:6px;background:var(--paper);color:var(--ink);font:inherit}
+.city-entry[hidden],.retake-shot[hidden]{display:none}
+.retake-shot{position:absolute;z-index:8;inset:auto 6px 6px auto;min-height:32px;border:1px solid #fbf9f4ab;border-radius:999px;padding:4px 10px;background:#161412e8;color:var(--paper);font-size:13px;font-weight:800}
+.retake-shot:focus-visible{outline:2px solid var(--paper);outline-offset:2px}
 h1{margin:0;font-stretch:72%;font-weight:800;font-size:clamp(38px,4.3vw,68px);line-height:.88;letter-spacing:-.01em;text-transform:uppercase}
 h1 .star{display:block;font-size:.95em;line-height:1;margin-bottom:.12em}
 h1 .l{display:block;white-space:nowrap}
@@ -172,6 +178,7 @@ body.done #page{opacity:0;pointer-events:none}
   .sub{font-size:13px;max-width:none}
   .btn{padding:11px 20px 10px;font-size:15px}
   .bstrip{--sw:min(calc((100dvh - 230px) / 1.995), 86vw)}
+  #page.reviewing .bstrip{--sw:min(max(144px,calc((100dvh - 300px) / 1.995)),86vw)}
   .booth{justify-content:flex-start}
   .side{justify-self:stretch;width:auto}.track{align-items:center}.tl{text-align:center;font-size:22px}
   .tl{font-size:22px}
@@ -193,12 +200,15 @@ body.done #page{opacity:0;pointer-events:none}
   <section class="intro">
     <h1 id="title"><span class="star">★</span><span class="l">4 pose</span><span class="l">1 brano</span><span class="l">2 città</span></h1>
     <p class="sub" id="sub"></p>
+    <label class="city-entry" id="cityField" hidden>La tua città <input id="cityInput" type="text" maxlength="40" autocomplete="address-level2" placeholder="Facoltativa"></label>
         <div class="controls">
       <button class="btn" id="start">Inizia <svg class="hg" viewBox="-1.15 -1.1 2.3 2.2" aria-hidden="true"><path d="M0 .9C-.3 .55 -1.05 .1 -1 -.35C-.95 -.85 -.3 -1 0 -.55C.3 -1 .95 -.85 1 -.35C1.05 .1 .3 .55 0 .9Z"/></svg></button>
       <button class="btn" id="sendBtn" hidden>Invia il link</button>
       <button class="btn link" id="inviteBtn" hidden>Scarica invito</button>
       <button class="btn link" id="retakeBtn" hidden>Rifai gli scatti</button>
       <button class="btn ghost" id="newBtn" hidden>Nuova striscia</button>
+      <button class="btn" id="confirmShots" hidden>Crea invito</button>
+      <button class="btn link" id="cancelRetake" hidden>Annulla</button>
     </div>
     <p id="linkTxt" hidden></p>
     <span id="hint" aria-live="polite"></span>
@@ -255,7 +265,8 @@ body.done #page{opacity:0;pointer-events:none}
 <script>
 'use strict';
 const basePage = '<!doctype html>\n' + document.documentElement.outerHTML;
-const invitationPhotos = JSON.parse(document.querySelector('#invitation').textContent).photos;
+const invitation = JSON.parse(document.querySelector('#invitation').textContent);
+const invitationPhotos = invitation.photos;
 const jpegSource = /^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/;
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
@@ -303,25 +314,24 @@ const store = {
     const j = await r.json().catch(() => ({})); if (!r.ok) { const e = new Error(j.error || 'richiesta non riuscita'); e.status = r.status; throw e; } return j;
   },
   key: id => 'otherhalf:' + id,
-  async create(frames) {
-    if (this.mode === 'api') return (await this.call('POST', '', { role: 'host', frames })).id;
-    const id = Array.from(crypto.getRandomValues(new Uint8Array(10)), b => 'abcdefghijklmnopqrstuvwxyz0123456789'[b % 36]).join('');
-    localStorage.setItem(this.key(id), JSON.stringify({ host: frames, guest: null })); return id;
+  create(frames, city) {
+    return this.call('POST', '', { role: 'host', frames, city });
   },
   async status(id) {
-    if (this.mode === 'api') return this.call('GET', `?id=${id}&status=1`);
+    if (this.mode === 'api') return this.call('GET', `?id=${encodeURIComponent(id)}&status=1`);
     const d = JSON.parse(localStorage.getItem(this.key(id)) || 'null'); if (!d) throw Object.assign(new Error('not found'), { status: 404 }); return { host: true, guest: !!d.guest };
   },
   async get(id) {
-    if (this.mode === 'api') return this.call('GET', `?id=${id}`);
+    if (this.mode === 'api') return this.call('GET', `?id=${encodeURIComponent(id)}`);
     const d = JSON.parse(localStorage.getItem(this.key(id)) || 'null'); if (!d) throw Object.assign(new Error('not found'), { status: 404 }); return d;
   },
-  async finish(id, frames, heart) {
-    if (this.mode === 'api') return this.call('POST', '', { role: 'guest', id, frames, heart });
-    const d = JSON.parse(localStorage.getItem(this.key(id)) || 'null'); if (!d) throw new Error('not found'); d.guest = frames; d.heart = heart || null; localStorage.setItem(this.key(id), JSON.stringify(d)); return { ok: true };
+  finish(id, frames, heart, city) {
+    return this.call('POST', '', { role: 'guest', id, frames, heart, city });
   },
 };
 const cleanHeart = h => { const y = Number(h && h.y), s = Number(h && h.s); return y > 0 && y < 1 && s > 0 && s < 1 ? { y, s } : null; };
+const cleanCity = value => typeof value === 'string' ? value.trim().slice(0, 40) : '';
+const cleanDate = value => typeof value === 'string' && Number.isFinite(Date.parse(value)) ? value : null;
 const MINE = 'otherhalf-mine';
 const mine = () => { try { return JSON.parse(localStorage.getItem(MINE) || '[]'); } catch (e) { return []; } };
 const markMine = id => { try { localStorage.setItem(MINE, JSON.stringify([...mine(), id].slice(-30))); } catch (e) {} };
@@ -330,6 +340,8 @@ const markMine = id => { try { localStorage.setItem(MINE, JSON.stringify([...min
 const VIEWS = {
   start:   { t: ['4 pose', '1 brano', '2 città'], s: '', b: ['start'] },
   shooting:{ s: '', b: [] },
+  review:  { t: ['le tue', 'quattro pose'], s: '', b: ['confirmShots'] },
+  retaking:{ s: '', b: ['cancelRetake'] },
   saving:  { t: ['sviluppo', 'la tua metà'], s: '', b: [] },
   ready:   { t: ['la tua metà', 'è pronta'], s: 'Manda questo link a chi vuoi. Vedrà le tue pose e completerà le foto da dove si trova.', b: ['sendBtn', 'retakeBtn'], link: true },
   waiting: { t: ['in attesa', 'dell’altra metà'], s: 'La striscia si stampa qui quando arrivano le altre foto. Puoi chiudere la pagina e riaprire lo stesso link più tardi.', b: ['sendBtn'], link: true },
@@ -343,11 +355,16 @@ function setView(name, extra = {}) {
   const v = { ...VIEWS[name], ...extra }; st.view = name;
   if (v.t) { $('#title').innerHTML = '<span class="star">★</span>' + v.t.map(l => `<span class="l">${l}</span>`).join(' '); $('#title').classList.toggle('long', v.t.some(l => l.length > 8)); }
   if ('s' in v) $('#sub').textContent = v.s;
-  for (const id of ['start', 'sendBtn', 'retakeBtn', 'newBtn']) $('#' + id).hidden = !v.b.includes(id);
+  for (const id of ['start', 'sendBtn', 'retakeBtn', 'newBtn', 'confirmShots', 'cancelRetake']) $('#' + id).hidden = !v.b.includes(id);
+  const reviewing = name === 'review';
+  $('#page').classList.toggle('reviewing', reviewing);
+  $('#cityField').hidden = !reviewing;
+  $$('.retake-shot').forEach(button => { button.hidden = !reviewing; });
+  $('#confirmShots').textContent = st.role === 'guest' ? 'Completa la striscia' : 'Crea invito';
   $('#start').disabled = false; $('#linkTxt').hidden = !v.link || !st.link;
   if (v.link) $('#linkTxt').textContent = st.link || '';
   $('#inviteBtn').hidden = !v.link || !st.link;
-  $('#sendBtn').textContent = !st.link ? 'Scarica invito' : name === 'waiting' ? 'Invia di nuovo' : 'Invia il link';
+  $('#sendBtn').textContent = st.link ? 'Copia link' : 'Scarica invito';
   $('#frame').classList.toggle('waiting', name === 'waiting');
 }
 const setHint = t => { $('#hint').textContent = t; };
@@ -382,7 +399,11 @@ const AC = { ctx: null, init() { if (!this.ctx) try { this.ctx = new (window.Aud
 };
 
 /* ---------- camera and the two halves ---------- */
-const cam = $('#cam'), st = { role: 'host', view: '', phase: 'idle', stream: null, raw: [], dev: [], hostDev: [], guestDev: [], heart: null, id: null, link: '' };
+const cam = $('#cam'), st = {
+  role: 'host', view: '', phase: 'idle', stream: null, raw: [], hostDev: [], guestDev: [],
+  heart: null, id: null, link: '', retake: null, countdownRun: 0,
+  hostCity: '', guestCity: '', date: null
+};
 const grainC = $('#grain'), gx = grainC.getContext('2d');
 function grainTick() { const im = gx.createImageData(200, 150), d = im.data; for (let i = 0; i < d.length; i += 4) { const v = Math.random() * 255; d[i] = d[i + 1] = d[i + 2] = v; d[i + 3] = 255; } gx.putImageData(im, 0, 0); }
 const half = s => s === 'l' ? $('#halfL') : $('#halfR');
@@ -576,7 +597,8 @@ function paperHeart(x, cx, cy, R, rot) {   // the stand-in sticker until heart.m
 }
 
 /* ---------- strips ---------- */
-const PER = 4, B = 22, GAP = 14, SW = FW + 2 * B, SHT = 2 * B + PER * FH + (PER - 1) * GAP;   // 1 strip of 4
+const PER = 4, B = 22, GAP = 14, FOOT = 66;
+const SW = FW + 2 * B, SHT = B + FOOT + PER * FH + (PER - 1) * GAP;
 function star(x, cx, cy, R, rot) {
   x.save(); x.translate(cx, cy); x.rotate(rot);
   const p = new Path2D(); for (let k = 0; k < 10; k++) { const r = k % 2 ? R * .46 : R, a = -Math.PI / 2 + k * Math.PI / 5; k ? p.lineTo(Math.cos(a) * r, Math.sin(a) * r) : p.moveTo(Math.cos(a) * r, Math.sin(a) * r); } p.closePath();
@@ -603,6 +625,12 @@ function buildStrip(which) {
     x.fillStyle = 'rgba(246,242,234,.4)'; x.fillRect(-1, -FH / 2, 2, FH);
     x.strokeStyle = 'rgba(20,18,16,.35)'; x.lineWidth = 1; x.strokeRect(-FW / 2 + .5, -FH / 2 + .5, FW - 1, FH - 1); x.restore();
   }
+  x.fillStyle = '#4a443e';
+  x.font = '500 29px Archivo, system-ui, sans-serif';
+  x.textBaseline = 'middle';
+  x.fillText(dateTxt(), B + 6, SHT - FOOT / 2);
+  x.textAlign = 'right';
+  x.fillText([st.hostCity, st.guestCity].filter(Boolean).join(' · '), SW - B - 6, SHT - FOOT / 2, SW * .65);
   x.restore(); x.strokeStyle = 'rgba(150,140,128,.35)'; x.lineWidth = 1; x.stroke();
   if (Math.floor(HEART_FRAME / PER) === which) {                                 // the paper heart where your hands meet
     heartSticker(x, B + FW / 2, B + (HEART_FRAME % PER) * (FH + GAP), FH);
@@ -621,7 +649,9 @@ function composite(s1) {
   x.fillStyle = '#5a534c'; x.font = '400 34px Archivo, system-ui, sans-serif'; x.fillText(BRAND + ' · ' + dateTxt(), 84, 1840);
   return c;
 }
-const dateTxt = () => new Date().toLocaleDateString('it-IT', { month: 'long', day: 'numeric', year: 'numeric' }).toLowerCase();
+const dateTxt = () => new Date(st.date || Date.now()).toLocaleDateString('it-IT', {
+  month: 'long', day: 'numeric', year: 'numeric', timeZone: 'Europe/Rome'
+});
 
 /* ---------- shooting: to the song, exactly like the mistletoe booth ---------- */
 async function enter() {
@@ -630,30 +660,79 @@ async function enter() {
   song.play().then(() => { song.pause(); song.currentTime = 0; }).catch(() => {});      // unlock audio inside the tap
   if (!(await camOn())) { st.phase = 'idle'; $('#start').disabled = false; setHint('Consenti l’accesso alla fotocamera, poi premi Inizia.'); return; }
   const guest = st.role === 'guest'; st.mySide = guest ? 'r' : 'l';
+  st.date ||= new Date().toISOString();
   setView('shooting'); setHint(''); $('#frame').classList.add('live');
   (guest ? st.guestDev : st.hostDev).length = 0; st.raw = []; st.i = 0; clearStrip(); slotReady(0);
   setTimeout(countdown, 350);
 }
+function showReview() {
+  const retaken = st.retake;
+  st.countdownRun++;
+  st.retake = null;
+  st.phase = 'review';
+  song.pause();
+  $('#frame').classList.remove('live');
+  $('#cueWrap').classList.add('hide');
+  placeFrame(null);
+  camOff();
+  setView('review', { s: 'Puoi rifare una posa prima di confermare.' });
+  if (retaken !== null) $$('.retake-shot')[retaken].focus({ preventScroll: true });
+  setHint('');
+}
+
+async function retakePhoto(index) {
+  if (st.phase !== 'review') return;
+  AC.init();
+  st.retake = index;
+  st.phase = 'retakeStarting';
+  setView('shooting');
+  setHint('Avvio la fotocamera…');
+  song.play().then(() => song.pause()).catch(() => {});
+  if (!(await camOn())) {
+    showReview();
+    setHint('Consenti l’accesso alla fotocamera per rifare la posa.');
+    return;
+  }
+  $('#frame').classList.add('live');
+  slotReady(index);
+  setView('retaking', { t: ['rifai', 'la posa ' + (index + 1)] });
+  setHint('');
+  countdown();
+}
+
 function countdown() {
-  st.phase = 'countdown'; let n = 3; const big = $('#big');
-  const step = () => { if (n === 0) { startSong(); return; } big.textContent = n; big.classList.remove('pop'); void big.offsetWidth; big.classList.add('pop'); AC.beep(n === 1 ? 880 : 660); n--; setTimeout(step, 800); };
+  st.phase = 'countdown'; let n = 3; const big = $('#big'), run = ++st.countdownRun;
+  const step = () => {
+    if (run !== st.countdownRun) return;
+    if (n === 0) { startSong(); return; }
+    big.textContent = n; big.classList.remove('pop'); void big.offsetWidth; big.classList.add('pop');
+    AC.beep(n === 1 ? 880 : 660); n--; setTimeout(step, 800);
+  };
   step();
 }
 function startSong() {
-  st.phase = 'shooting'; st.i = 0; song.currentTime = 0;
+  st.phase = 'shooting'; st.i = st.retake ?? 0;
+  song.currentTime = st.i ? PARTS[part].shots[st.i - 1] + .17 : 0;
   const big = $('#big'); big.textContent = ''; big.classList.remove('pop');   // the 3-2-1 is only for the first photo: after that the bar shows when the flash comes
-  const p = song.play(); if (p && p.catch) p.catch(() => { resetBooth(); setHint('Il browser ha bloccato l’audio. Premi di nuovo Inizia.'); });
+  const run = st.countdownRun;
+  song.play().catch(() => {
+    if (run !== st.countdownRun) return;
+    if (st.retake === null) resetBooth(); else showReview();
+    setHint('Il browser ha bloccato l’audio. Riprova.');
+  });
 }
 function shoot(i) {
   AC.shutter(); for (const e of [$('#flash'), $('#sflash')]) { e.classList.remove('go'); void e.offsetWidth; e.classList.add('go'); }
   $('#heartGuide').classList.remove('on'); const raw = grab(); st.raw[i] = raw; const out = st.role === 'guest' ? st.guestDev : st.hostDev;
   const heartCheck = st.role === 'guest' && i === HEART_FRAME;
+  const single = st.phase === 'retakeDeveloping';
   setTimeout(async () => {                                                           // develop off the beat so the music never stutters
     out[i] = develop(raw);
     if (heartCheck) { showStill(st.mySide, out[i]); st.heart = await findHeart(st.hostDev[i], out[i]); }   // did your hands make a heart?
     if (heartCheck && st.heart) heart.busy = true;                                   // (keeps the sticker off until the animation is done)
     setThumb(i); placeFrame(null);                                                   // the frame fills in on the strip...
     if (heartCheck && st.heart) heart.play(st.heart, i).then(() => setThumb(i, false));   // ...the paper heart plays on it while you get ready for the next photo
+    if (single) { showReview(); return; }
     if (i + 1 < N && st.phase === 'shooting') {
       setTimeout(() => { if (st.phase === 'shooting') slotReady(i + 1); }, 80);
     }
@@ -662,7 +741,10 @@ function shoot(i) {
 function finishShoot() {
   st.phase = 'developing'; song.pause(); $('#frame').classList.remove('live'); $('#cueWrap').classList.add('hide');
   const out = st.role === 'guest' ? st.guestDev : st.hostDev;
-  setTimeout(() => { for (let i = 0; i < N; i++) if (!out[i]) out[i] = develop(st.raw[i] || mk(HW, HH)); camOff(); st.role === 'guest' ? guestDone() : hostDone(); }, 300);
+  setTimeout(() => {
+    for (let i = 0; i < N; i++) if (!out[i]) out[i] = develop(st.raw[i] || mk(HW, HH));
+    showReview();
+  }, 300);
 }
 function resetBooth() {
   if (song) song.pause(); st.phase = 'idle'; $('#frame').classList.remove('live'); $('#cueWrap').classList.add('hide'); $('#bar').style.width = 0; $$('#segs b').forEach(b => b.style.width = 0);
@@ -673,7 +755,9 @@ async function hostDone() {
   st.phase = 'saving'; setView('saving'); placeFrame(null); setHint('Salvo la tua metà…');
   try {
     if (store.mode === 'api') {
-      st.id = await store.create(st.hostDev.map(toJpeg));
+      const { id, date } = await store.create(st.hostDev.map(toJpeg), st.hostCity);
+      st.id = id;
+      st.date = cleanDate(date) || st.date;
       markMine(st.id);
       st.link = location.origin + location.pathname + '?b=' + st.id;
       history.replaceState(null, '', '?b=' + st.id);
@@ -687,7 +771,7 @@ async function hostDone() {
 
 function setHostReady() {
   st.phase = 'ready';
-  if (st.link) setView('ready');
+  if (st.link) { setView('ready'); poll(); }
   else setView('ready', { s: 'Scarica l’invito e invia il file. Chi lo riceve potrà aprirlo nel browser e completare la striscia.' });
   setHint('');
 }
@@ -695,7 +779,7 @@ function setHostReady() {
 function downloadInvitation() {
   const photos = st.hostDev.map(toJpeg);
   if (photos.length !== N) return;
-  const seed = JSON.stringify({ photos });
+  const seed = JSON.stringify({ photos, hostCity: st.hostCity, date: st.date }).replaceAll('<', '\\u003c');
   const html = basePage.replace('id="invitation" type="application/json">{}', 'id="invitation" type="application/json">' + seed);
   download(new Blob([html], { type: 'text/html;charset=utf-8' }), 'invito-altra-meta.html');
   setHint('Invito scaricato. Ora puoi inviare il file.');
@@ -703,28 +787,32 @@ function downloadInvitation() {
 
 async function guestDone() {
   st.phase = 'gsaving'; setView('gsaving'); setHint('Invio la tua metà…'); let sent = true;
-  try { if (st.id) await store.finish(st.id, st.guestDev.map(toJpeg), st.heart); } catch (e) { sent = false; st.sendErr = e; }
+  try { if (st.id) await store.finish(st.id, st.guestDev.map(toJpeg), st.heart, st.guestCity); } catch (e) { sent = false; st.sendErr = e; }
   setHint(''); showResults(sent);
 }
 async function send() {
   const url = st.link; if (!url) return downloadInvitation();
-  if (navigator.share) { try { await navigator.share({ title: BRAND, text: 'Ti ho lasciato metà foto ♥ completa la posa', url }); afterSend(''); return; } catch (e) { if (e.name === 'AbortError') return; } }
   try { await navigator.clipboard.writeText(url); afterSend('Link copiato. Ora puoi inviarlo.'); } catch (e) { afterSend('Copia il link qui sotto e invialo.'); }
 }
-function afterSend(msg) { if (st.view !== 'waiting') { setView('waiting'); placeFrame(null); poll(); } setHint(msg); }
+function afterSend(msg) { if (st.view === 'ready') setView('waiting'); setHint(msg); }
 let pollT = null;
+const awaitingGuest = () => st.id && (st.view === 'ready' || st.view === 'waiting');
 async function poll() {
-  clearTimeout(pollT); if (st.view !== 'waiting' || !st.id) return;
-  try { const s = await store.status(st.id); if (s.guest) { await reveal(); return; } } catch (e) {}
-  pollT = setTimeout(poll, 4000);
+  clearTimeout(pollT); if (!awaitingGuest() || document.hidden) return;
+  const id = st.id;
+  try {
+    const status = await store.status(id);
+    if (st.id === id && awaitingGuest() && status.guest) { await reveal(); return; }
+  } catch (e) {}
+  if (st.id === id && awaitingGuest()) pollT = setTimeout(poll, 4000);
 }
-addEventListener('visibilitychange', () => { if (!document.hidden && st.view === 'waiting') poll(); });
-addEventListener('storage', e => { if (e.key === store.key(st.id) && st.view === 'waiting') poll(); });
+addEventListener('visibilitychange', () => { if (awaitingGuest()) poll(); });
 let revealing = false;
 async function reveal() {   // their photo just came in: the heart folds across the middle, then the strip prints
   if (revealing) return; revealing = true;                      // two checks can land at once (e.g. when you switch back to this tab): reveal only once
   clearTimeout(pollT); let d; try { d = await store.get(st.id); } catch (e) { revealing = false; return poll(); } if (!d.guest) { revealing = false; return poll(); }
   st.guestDev = await Promise.all(d.guest.map(toCanvas)); st.heart = cleanHeart(d.heart);
+  st.guestCity = cleanCity(d.guestCity);
   setView('gsaving', { t: ['la posa', 'è completa'] }); setHint(''); AC.init();
   for (let i = 0; i < N; i++) {
     placeFrame(i); showStill('l', st.hostDev[i]); showStill('r', st.guestDev[i]); AC.shutter();
@@ -790,7 +878,7 @@ $('#shareBtn').addEventListener('click', async () => {
 $('#saveBtn').addEventListener('click', async () => { download(await stripBlob()); $('#shareNote').textContent = 'Immagine salvata nei download.'; });
 $('#resendBtn').addEventListener('click', async () => {
   $('#shareNote').textContent = 'Invio in corso…';
-  try { await store.finish(st.id, st.guestDev.map(toJpeg)); $('#resendBtn').hidden = true; $('#shareNote').textContent = 'Inviata. La striscia si sta stampando anche per chi ha iniziato.'; }
+  try { await store.finish(st.id, st.guestDev.map(toJpeg), st.heart, st.guestCity); $('#resendBtn').hidden = true; $('#shareNote').textContent = 'Inviata. La striscia si sta stampando anche per chi ha iniziato.'; }
   catch (e) { $('#shareNote').textContent = e.status === 409 ? 'Questa striscia è già stata completata.' : 'Invio non riuscito. Controlla la connessione.'; }
 });
 function download(blob, name = 'altra-meta.png') { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); }
@@ -808,14 +896,30 @@ $('#againBtn').addEventListener('click', startOwn); $('#newBtn').addEventListene
 $('#start').addEventListener('click', enter);
 $('#sendBtn').addEventListener('click', send);
 $('#inviteBtn').addEventListener('click', downloadInvitation);
+$('#confirmShots').addEventListener('click', () => {
+  if (st.phase !== 'review') return;
+  const city = cleanCity($('#cityInput').value);
+  if (st.role === 'guest') { st.guestCity = city; guestDone(); }
+  else { st.hostCity = city; hostDone(); }
+});
+$('#cancelRetake').addEventListener('click', () => {
+  if (st.retake !== null && st.phase !== 'retakeDeveloping') showReview();
+});
 $('#retakeBtn').addEventListener('click', async () => { if (st.id) history.replaceState(null, '', location.pathname); st.id = null; st.link = ''; st.role = 'host'; await camOn(); resetBooth(); });
 addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && st.phase === 'idle' && !$('#start').hidden && document.activeElement === document.body) { e.preventDefault(); enter(); } });
 function loop() {
   requestAnimationFrame(loop);
   if (st.stream || st.phase === 'countdown' || st.phase === 'shooting') grainTick();
-  if (st.phase !== 'shooting') return;
+  if (st.phase !== 'shooting' || song.seeking || (song.paused && !song.ended)) return;
   const P = PARTS[part], SHOTS = P.shots, t = song.currentTime;
   if (st.i < N && t >= SHOTS[st.i]) {
+    if (st.retake !== null) {
+      st.phase = 'retakeDeveloping';
+      $('#cancelRetake').hidden = true;
+      song.pause();
+      shoot(st.i);
+      return;
+    }
     shoot(st.i); st.i++;
   }
   const i = Math.min(st.i, N - 1), a = i ? SHOTS[i - 1] : -2.4, k = clamp((t - a) / (SHOTS[i] - a), 0, 1);
@@ -826,6 +930,15 @@ function loop() {
 let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(tearAll, 120); });
 async function boot() {
   for (const e of [$('#big'), $('#flash'), $('#sflash')]) e.addEventListener('animationend', () => e.classList.remove('pop', 'go'));   // so they don't replay when the camera moves down the strip
+  $$('#bstrip .slot').forEach((slot, index) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'retake-shot';
+    button.textContent = 'Rifai posa ' + (index + 1);
+    button.hidden = true;
+    button.addEventListener('click', () => retakePhoto(index));
+    slot.append(button);
+  });
   $('#frame').style.setProperty('--gy', HEART_Y); $('#frame').style.setProperty('--gs', HEART_SIZE); clearStrip(); document.fonts.ready.then(tearAll); tearAll(); requestAnimationFrame(loop); heart.init();
   const q = new URLSearchParams(location.search), bid = q.get('b');
   song = $(PARTS[part].audio);
@@ -839,6 +952,8 @@ async function boot() {
   if (invitationPhotos || oldLink) {
     try {
       st.hostDev = invitationPhotos ? await loadInvitation(invitationPhotos) : await loadLegacyLink(oldLink);
+      st.hostCity = cleanCity(invitation.hostCity);
+      st.date = cleanDate(invitation.date);
       st.role = 'guest'; clearStrip(); setView('gstart'); slotReady(0);
       clearHalf('r', 'qui ci sei tu'); camOn(); return;
     } catch {
@@ -854,6 +969,9 @@ async function boot() {
   }
   setHint('');
   if (!d || !d.host) { setView('missing'); return; }
+  st.hostCity = cleanCity(d.hostCity);
+  st.guestCity = cleanCity(d.guestCity);
+  st.date = cleanDate(d.date);
   st.hostDev = await Promise.all(d.host.map(toCanvas)); clearStrip();
   if (d.guest) { st.guestDev = await Promise.all(d.guest.map(toCanvas)); st.heart = cleanHeart(d.heart); clearStrip(); setView('gsaving', { t: ['la tua striscia', 'è pronta'] }); setTimeout(() => showResults(true), 900); return; }
   if (mine().includes(bid)) { st.role = 'host'; setView('waiting'); poll(); return; }
