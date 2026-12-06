@@ -20,6 +20,7 @@ button:focus-visible,canvas:focus-visible{outline:2px solid var(--ink);outline-o
 
 #page{position:relative;z-index:1;height:100vh;height:100dvh;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);justify-content:center;align-items:center;gap:clamp(24px,4vw,70px);padding:20px clamp(20px,4vw,64px);transition:opacity .5s}
 .intro{display:flex;flex-direction:column;gap:18px;align-self:center;justify-self:end;width:min(100%,330px);padding-bottom:4vh}
+.photobook-name{position:absolute;left:clamp(20px,4vw,64px);bottom:max(14px,env(safe-area-inset-bottom));margin:0;color:#5a534c;font-size:13px;font-weight:500;line-height:1.35}
 h1{margin:0;font-stretch:72%;font-weight:800;font-size:clamp(38px,4.3vw,68px);line-height:.88;letter-spacing:-.01em;text-transform:uppercase}
 h1 .star{display:block;font-size:.95em;line-height:1;margin-bottom:.12em}
 h1 .l{display:block;white-space:nowrap}
@@ -164,7 +165,8 @@ body.done #page{opacity:0;pointer-events:none}
 @media (max-width:860px), (max-aspect-ratio:1/1){
   #light{flex-direction:column;gap:14px}#lightC{height:calc(100dvh - 130px)}.lacts{flex-direction:row}
   #results{grid-template-columns:1fr;grid-template-rows:auto 1fr;gap:12px;padding:16px 16px 14px;align-items:stretch}
-  #page{grid-template-columns:1fr;grid-template-rows:auto auto auto;gap:12px;padding:16px 16px 14px;align-content:start;align-items:stretch}
+  #page{grid-template-columns:1fr;grid-template-rows:auto auto auto auto;gap:12px;padding:16px 16px 14px;align-content:start;align-items:stretch}
+  .photobook-name{position:static}
   .intro{gap:10px;padding:0;justify-self:stretch;width:auto}
   h1,h1.long{font-size:24px;line-height:.95}h1 .l{display:inline;margin-right:.25em;white-space:normal}h1 .star{display:inline;margin:0 6px 0 0}
   .sub{font-size:13px;max-width:none}
@@ -230,6 +232,7 @@ body.done #page{opacity:0;pointer-events:none}
   <section class="side">
     <div class="track hide" id="cueWrap"><div class="tl" id="trackLbl">Foto 1 di 4</div><p class="track-credit">Fiore mio · Andrea Laszlo De Simone</p><div class="segs" id="segs"><i><b></b></i><i><b></b></i><i><b></b></i><i><b></b></i></div></div>
   </section>
+  <footer class="photobook-name">Tuni e Mavi Photobook</footer>
 </main>
 <div id="flash"></div>
 <section id="results" hidden aria-live="polite">
