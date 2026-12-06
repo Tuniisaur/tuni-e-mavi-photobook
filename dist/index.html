@@ -1,0 +1,489 @@
+﻿<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f6eee7">
+<title>Io & Mavi · Photobooth</title>
+<meta name="description" content="Quattro pose da fare in due, anche da lontano.">
+<style>
+:root{color-scheme:light;--paper:#f6eee7;--white:#fdf8f3;--ink:#271e1d;--red:#8f2f43;--line:#d8c6bc;--muted:#6d5855;--pink:#edceb8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:1rem/1.5 system-ui,sans-serif}
+button,input{font:inherit}
+button{cursor:pointer}
+button:focus-visible,summary:focus-visible{outline:3px solid var(--red);outline-offset:4px}
+button:disabled{opacity:.55;cursor:wait}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 5vw;border-bottom:1px solid var(--line);font-size:.875rem}
+.brand{font-family:Georgia,serif;font-weight:bold;font-size:1.23rem}
+.brand span,.top-label{color:var(--red)}
+main{max-width:1180px;min-height:calc(100svh - 70px);margin:auto;display:grid;grid-template-columns:1fr minmax(295px,402px) minmax(130px,.56fr);align-items:center;gap:clamp(20px,4vw,70px);padding:36px 36px 48px}
+.intro{max-width:345px}
+.kicker,.stamp,.tape,.side-title{font-size:.875rem;font-weight:650;letter-spacing:.08em;text-transform:uppercase}
+.kicker,.side-title{color:var(--red)}
+h1{font:normal clamp(3rem,5.6vw,5.3rem)/.87 Georgia,serif;letter-spacing:-.08em;margin:19px 0 24px;text-wrap:balance}
+.description{color:var(--muted);max-width:30ch;margin-bottom:24px}
+.actions{display:flex;align-items:flex-start;flex-wrap:wrap;gap:9px}
+.primary,.secondary{padding:10px 16px;min-height:44px;border:1px solid var(--red);border-radius:8px;font-weight:650}
+.primary{color:white;background:var(--red)}
+.primary:hover{background:#732336}
+.secondary{background:transparent;color:var(--red)}
+.secondary:hover{background:#eddcd2}
+.extras{margin-top:16px}
+.link{border:0;background:none;color:var(--muted);text-decoration:underline;text-underline-offset:3px;padding:5px 0}
+.message{margin:14px 0 0;color:var(--red);font-size:.92rem}
+.message:empty{display:none}
+.strip{margin:0;position:relative;padding:16px;background:var(--white);border:1px solid var(--line);box-shadow:8px 11px 0 #e7d8cf;isolation:isolate}
+.tape{display:flex;justify-content:space-between;gap:8px;color:var(--red);padding-bottom:10px}
+.frames{display:grid;gap:5px}
+.pose{display:grid;grid-template-columns:1fr 1fr;gap:3px;background:var(--white)}
+.cell{position:relative;display:grid;place-items:center;overflow:hidden;aspect-ratio:4/3;background:#30282b;color:#ebdcd3}
+.cell:nth-child(2){background:#453539}
+.cell img,.cell video{position:absolute;width:100%;height:100%;object-fit:cover}
+.cell video{filter:grayscale(1);transform:scaleX(-1)}
+.cell strong{position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-size:clamp(3rem,8vw,5rem);line-height:1;text-shadow:0 2px 12px #100c10;background:#24191c33}
+.cell small{border:1px solid #fff4;padding:2px 7px;border-radius:20px;font-size:.79rem}
+.cell.flash::after{content:"";position:absolute;inset:0;background:white;animation:flash .4s ease-out forwards}
+@keyframes flash{to{opacity:0}}
+.stamp{display:flex;justify-content:space-between;align-items:center;padding-top:10px;color:var(--red)}
+.stamp span:last-child{font-family:Georgia,serif;font-size:1.1rem;letter-spacing:0;text-transform:none}
+.notes{align-self:center;color:var(--muted);font-size:.92rem}
+.notes p{margin:7px 0}
+.notes strong{color:var(--ink)}
+.sound{display:flex;gap:7px;align-items:center;margin-top:22px;cursor:pointer}
+.sound input{width:17px;height:17px;accent-color:var(--red)}
+.upload{max-width:27ch}
+[hidden]{display:none!important}
+@media(max-width:900px){main{grid-template-columns:minmax(210px,1fr) minmax(260px,1.15fr);max-width:760px}.notes{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:14px}.sound{margin:0}}
+@media(max-width:580px){main{grid-template-columns:1fr;gap:23px;padding:24px 20px 34px;max-width:455px}.top{padding:13px 20px}.intro{max-width:none}h1{margin:11px 0 12px;font-size:3.2rem}.description{margin:0 0 14px;max-width:38ch}.extras{margin-top:8px}.strip{padding:11px}.notes{font-size:.87rem}.notes p{margin:3px 0}main[data-state="shooting"] .strip{grid-row:1}main[data-state="shooting"] .notes{display:none}}
+@media(prefers-reduced-motion:reduce){.cell.flash::after{animation:none;display:none}}
+</style>
+</head>
+<body>
+<header class="top"><div class="brand">Io <span>&amp;</span> Mavi</div><div class="top-label">Photobooth a distanza</div></header>
+<main id="app"></main>
+<script id="invitation" type="application/json">{}</script>
+<script>
+'use strict';
+
+const app = document.querySelector('#app');
+const count = 4;
+const cameraMessage = 'Consenti l’accesso alla fotocamera e riprova, oppure carica quattro foto.';
+let first = [];
+let second = [];
+let state = 'idle';
+let active = 0;
+let remaining = 0;
+let stream = null;
+let audio = null;
+let sound = true;
+let run = 0;
+let message = '';
+let linkToShare = '';
+let video = document.createElement('video');
+video.autoplay = true;
+video.muted = true;
+video.playsInline = true;
+
+const title = {
+  idle: 'Quattro pose, due posti.',
+  waiting: 'La tua metà ti aspetta.',
+  shooting: 'Pronti a posare?',
+  ready: 'La tua metà è pronta.',
+  complete: 'Finalmente insieme.'
+};
+const description = {
+  idle: 'Scatta la tua metà della striscia e invita Mavi a completarla.',
+  waiting: 'Scatta quattro pose accanto alle foto che ti hanno mandato.',
+  shooting: 'Una foto al termine di ogni conto alla rovescia.',
+  ready: 'Invia l’invito a Mavi. Troverà le tue foto e lo spazio per le sue.',
+  complete: 'La vostra striscia è pronta da conservare o rimandare a chi l’ha iniziata.'
+};
+
+function render() {
+  app.dataset.state = state;
+  app.innerHTML = '<section class="intro"><div class="kicker">Una striscia per due</div>' +
+    '<h1></h1><p class="description"></p><div class="actions"></div><div class="extras"></div>' +
+    '<p class="message" role="status" aria-live="polite"></p></section>' +
+    '<figure class="strip" aria-label="Striscia con quattro pose"><div class="tape"><span>Prima metà</span><span>Seconda metà</span></div>' +
+    '<div class="frames"></div><figcaption class="stamp"><span>Io &amp; Mavi</span><span>in quattro pose</span></figcaption></figure>' +
+    '<aside class="notes"><div><div class="side-title">In cabina</div><p><strong>4 pose</strong> · bianco e nero</p></div>' +
+    '<label class="sound"><input type="checkbox"> Suono</label></aside>';
+  app.querySelector('h1').textContent = title[state];
+  app.querySelector('.description').textContent = description[state];
+  app.querySelector('.message').textContent = message;
+  const checkbox = app.querySelector('.sound input');
+  checkbox.checked = sound;
+  checkbox.onchange = () => { sound = checkbox.checked; };
+  const actions = app.querySelector('.actions');
+  const extras = app.querySelector('.extras');
+  if (state === 'idle' || state === 'waiting') {
+    addButton(actions, state === 'waiting' ? 'Scatta la tua metà' : 'Inizia a scattare', 'primary', start);
+    addUpload(extras);
+  } else if (state === 'shooting') {
+    addButton(actions, 'Annulla', 'secondary', cancel);
+  } else if (state === 'ready') {
+    if (location.protocol === 'https:') addButton(actions, 'Copia link', 'primary', copyInvite);
+    addButton(actions, 'Scarica invito', location.protocol === 'https:' ? 'secondary' : 'primary', downloadInvite);
+    addButton(extras, 'Rifai gli scatti', 'link', () => reset(false));
+  } else {
+    addButton(actions, 'Scarica la striscia', 'primary', downloadStrip);
+    addButton(extras, 'Inizia una nuova striscia', 'link', () => reset(true));
+  }
+  renderFrames();
+}
+
+function addButton(container, label, style, action) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = style;
+  button.textContent = label;
+  button.addEventListener('click', () => action(button));
+  container.append(button);
+}
+
+function addUpload(container) {
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.accept = 'image/*';
+  input.multiple = true;
+  input.hidden = true;
+  input.addEventListener('change', () => upload(Array.from(input.files)));
+  container.append(input);
+  addButton(container, 'Carica quattro foto', 'link', () => input.click());
+}
+
+function renderFrames() {
+  const frames = app.querySelector('.frames');
+  const participant = first.length === count ? 1 : 0;
+  frames.replaceChildren();
+  for (let index = 0; index < count; index++) {
+    const row = document.createElement('div');
+    row.className = 'pose';
+    [first, second].forEach((photos, column) => {
+      const cell = document.createElement('div');
+      cell.className = 'cell';
+      if (photos[index]) {
+        const image = new Image();
+        image.src = photos[index];
+        image.alt = 'Posa ' + (index + 1) + ', ' + (column === 0 ? 'prima' : 'seconda') + ' metà';
+        cell.append(image);
+      } else if (state === 'shooting' && index === active && column === participant) {
+        cell.append(video);
+        if (remaining > 0) {
+          const number = document.createElement('strong');
+          number.textContent = remaining;
+          cell.append(number);
+        }
+      } else {
+        const label = document.createElement('small');
+        label.textContent = 'Posa ' + (index + 1);
+        cell.append(label);
+      }
+      row.append(cell);
+    });
+    frames.append(row);
+  }
+  if (state === 'shooting') video.play().catch(() => {});
+}
+
+function setMessage(text) {
+  message = text;
+  const status = app.querySelector('.message');
+  if (status) status.textContent = text;
+}
+
+function stopCamera() {
+  if (stream) stream.getTracks().forEach(track => track.stop());
+  stream = null;
+  video.srcObject = null;
+}
+
+function reset(all) {
+  run++;
+  stopCamera();
+  if (all || state === 'ready') first = [];
+  second = [];
+  linkToShare = '';
+  if (all && location.hash) history.replaceState(null, '', location.pathname + location.search);
+  state = first.length === count ? 'waiting' : 'idle';
+  message = '';
+  render();
+}
+
+function cancel() {
+  if (first.length < count) first = [];
+  reset(false);
+}
+
+function openAudio() {
+  if (!sound) return;
+  try {
+    const Audio = window.AudioContext || window.webkitAudioContext;
+    if (Audio) {
+      audio ||= new Audio();
+      audio.resume().catch(() => {});
+    }
+  } catch {}
+}
+
+function tone(frequencies, lifetime) {
+  if (!sound || !audio || audio.state !== 'running') return;
+  const start = audio.currentTime;
+  const gain = audio.createGain();
+  gain.gain.setValueAtTime(.001, start);
+  gain.gain.exponentialRampToValueAtTime(.12 / frequencies.length, start + .025);
+  gain.gain.exponentialRampToValueAtTime(.001, start + lifetime);
+  gain.connect(audio.destination);
+  for (const frequency of frequencies) {
+    const oscillator = audio.createOscillator();
+    oscillator.type = 'sine';
+    oscillator.frequency.value = frequency;
+    oscillator.connect(gain);
+    oscillator.start(start);
+    oscillator.stop(start + lifetime);
+  }
+}
+
+const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+async function start(button) {
+  button.disabled = true;
+  setMessage('Apertura della fotocamera…');
+  openAudio();
+  const ticket = ++run;
+  const photos = first.length === count ? second : first;
+  try {
+    if (!navigator.mediaDevices?.getUserMedia) throw new Error('Camera unavailable');
+    const opened = await navigator.mediaDevices.getUserMedia({video:{width:{ideal:1280},height:{ideal:960},facingMode:'user'},audio:false});
+    if (ticket !== run) {
+      opened.getTracks().forEach(track => track.stop());
+      return;
+    }
+    stream = opened;
+    video.srcObject = stream;
+    let timer;
+    try {
+      await Promise.race([video.play(), new Promise((_, reject) => {
+        timer = setTimeout(() => reject(new Error('Camera timeout')), 6500);
+      })]);
+    } finally { clearTimeout(timer); }
+    if (ticket !== run) return;
+    state = 'shooting';
+    active = 0;
+    remaining = 3;
+    message = '';
+    render();
+    for (let index = 0; index < count; index++) {
+      if (ticket !== run) return;
+      active = index;
+      for (let step = 3; step > 0; step--) {
+        remaining = step;
+        renderFrames();
+        tone([index % 2 ? 523.25 : 440, step === 1 ? 659.25 : 329.63], .34);
+        await delay(1000);
+        if (ticket !== run) return;
+      }
+      photos.push(crop(video, video.videoWidth, video.videoHeight, 660, true));
+      tone([523.25, 659.25, 783.99], .45);
+      renderFrames();
+      const column = photos === first ? 0 : 1;
+      app.querySelector('.frames').children[index].children[column].classList.add('flash');
+      await delay(450);
+    }
+    if (ticket === run) finish(photos);
+  } catch {
+    if (ticket !== run) return;
+    stopCamera();
+    photos.length = 0;
+    state = first.length === count ? 'waiting' : 'idle';
+    message = cameraMessage;
+    render();
+  }
+}
+
+function crop(source, width, height, outputWidth, mirror = false) {
+  if (!width || !height) throw new Error('Foto vuota');
+  const canvas = document.createElement('canvas');
+  canvas.width = outputWidth;
+  canvas.height = outputWidth * 3 / 4;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  const clipWidth = Math.min(width, height * 4 / 3);
+  const clipHeight = Math.min(height, width * 3 / 4);
+  if (mirror) {
+    ctx.translate(canvas.width, 0);
+    ctx.scale(-1, 1);
+  }
+  ctx.filter = 'grayscale(100%)';
+  ctx.drawImage(source, (width - clipWidth) / 2, (height - clipHeight) / 2, clipWidth, clipHeight, 0, 0, canvas.width, canvas.height);
+  return canvas.toDataURL('image/jpeg', .88);
+}
+
+async function upload(files) {
+  if (files.length !== count) {
+    setMessage('Seleziona esattamente quattro foto.');
+    return;
+  }
+  const ticket = ++run;
+  stopCamera();
+  setMessage('Preparazione delle foto…');
+  try {
+    const photos = [];
+    for (const file of files) {
+      const url = URL.createObjectURL(file);
+      try {
+        const image = await loadImage(url);
+        photos.push(crop(image, image.naturalWidth, image.naturalHeight, 660));
+      } finally { URL.revokeObjectURL(url); }
+    }
+    if (ticket !== run) return;
+    if (state === 'waiting') {
+      second = photos;
+      finish(second);
+    } else {
+      first = photos;
+      finish(first);
+    }
+  } catch {
+    if (ticket === run) setMessage('Una foto non si apre. Riprova con immagini JPG o PNG.');
+  }
+}
+
+function finish(photos) {
+  stopCamera();
+  state = photos === first ? 'ready' : 'complete';
+  message = '';
+  render();
+}
+
+function loadImage(src) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = reject;
+    img.src = src;
+  });
+}
+
+function download(blob, name) {
+  const url = URL.createObjectURL(blob);
+  const item = document.createElement('a');
+  item.href = url;
+  item.download = name;
+  document.body.append(item);
+  item.click();
+  item.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 15000);
+}
+
+function downloadInvite() {
+  const shell = document.documentElement.cloneNode(true);
+  const root = shell.querySelector('#app');
+  root.removeAttribute('data-state');
+  root.replaceChildren();
+  shell.querySelector('#invitation').textContent = JSON.stringify({photos:first});
+  download(new Blob(['<!doctype html>\n' + shell.outerHTML], {type:'text/html;charset=utf-8'}), 'Invito da completare · Io e Mavi.html');
+  setMessage('Manda questo file a Mavi. Potrà scaricarlo e aprirlo nel browser.');
+}
+
+async function copyInvite(button) {
+  button.disabled = true;
+  message = '';
+  try {
+    if (!linkToShare) {
+      const images = await Promise.all(first.map(loadImage));
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d');
+      for (const width of [288, 240, 192, 160, 128]) {
+        const height = width * .75;
+        canvas.width = width;
+        canvas.height = height * count;
+        images.forEach((image, index) => ctx.drawImage(image, 0, height * index, width, height));
+        const data = canvas.toDataURL('image/webp', .68).split(',')[1];
+        if (data.length <= 22500 || width === 128) {
+          linkToShare = location.origin + location.pathname + '#invito=' + data.replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+          break;
+        }
+      }
+    }
+    await navigator.clipboard.writeText(linkToShare);
+    setMessage('Link copiato. Inoltralo a Mavi.');
+  } catch {
+    if (linkToShare) {
+      window.prompt('Copia e invia questo link a Mavi', linkToShare);
+    } else {
+      setMessage('Il link non è disponibile. Puoi scaricare e inviare l’invito come file.');
+    }
+  } finally { button.disabled = false; }
+}
+
+async function downloadStrip(button) {
+  button.disabled = true;
+  try {
+    const width = 660;
+    const height = 495;
+    const pad = 44;
+    const gap = 12;
+    const header = 92;
+    const footer = 106;
+    const canvas = document.createElement('canvas');
+    canvas.width = width * 2 + pad * 2 + gap;
+    canvas.height = header + height * count + gap * (count - 1) + footer;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#fdf8f3';
+    ctx.fillRect(0,0,canvas.width,canvas.height);
+    const images = await Promise.all([...first, ...second].map(loadImage));
+    for (let column = 0; column < 2; column++) {
+      for (let row = 0; row < count; row++) {
+        ctx.drawImage(images[column * count + row], pad + column * (width + gap), header + row * (height + gap), width, height);
+      }
+    }
+    ctx.fillStyle = '#8f2f43';
+    ctx.font = '32px Georgia';
+    ctx.fillText('Io & Mavi', pad, 62);
+    ctx.font = '24px system-ui';
+    ctx.textAlign = 'right';
+    ctx.fillText('QUATTRO POSE IN DUE', canvas.width - pad, canvas.height - 45);
+    const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+    if (!blob) throw new Error('Export unavailable');
+    download(blob, 'Io e Mavi · Striscia.png');
+    setMessage('Striscia pronta da salvare o inviare.');
+  } catch {
+    setMessage('Esportazione non riuscita. Riprova.');
+  } finally { button.disabled = false; }
+}
+
+async function init() {
+  try {
+    const embedded = JSON.parse(document.querySelector('#invitation').textContent).photos;
+    const inviteHash = location.hash.startsWith('#invito=') ? location.hash.slice(8) : '';
+    if (Array.isArray(embedded) && embedded.length === count &&
+        embedded.every(photo => /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(photo))) {
+      first = embedded;
+    } else if (inviteHash) {
+      if (!/^[\w-]{1,45000}$/.test(inviteHash)) throw new Error('Invalid link');
+      const image = await loadImage('data:image/webp;base64,' + inviteHash.replace(/-/g,'+').replace(/_/g,'/'));
+      if (image.naturalWidth > 288 || image.naturalHeight !== image.naturalWidth * 3) throw new Error('Invalid dimensions');
+      const canvas = document.createElement('canvas');
+      canvas.width = image.naturalWidth;
+      canvas.height = image.naturalHeight / count;
+      const ctx = canvas.getContext('2d');
+      first = Array.from({length:count}, (_, index) => {
+        ctx.drawImage(image, 0, index * canvas.height, canvas.width, canvas.height, 0, 0, canvas.width, canvas.height);
+        return canvas.toDataURL('image/jpeg', .94);
+      });
+    }
+  } catch {
+    message = 'L’invito non si apre. Chiedi di riceverlo di nuovo.';
+  }
+  state = first.length === count ? 'waiting' : 'idle';
+  render();
+}
+addEventListener('pagehide', stopCamera);
+init();
+</script>
+</body>
+</html>
+
