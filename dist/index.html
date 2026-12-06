@@ -271,7 +271,7 @@ const CAPTIONS = [
   'Stare vicino',
 ];
 const PARTS = [
-  { shots: [2.4, 6.35, 9.72, 12.7], captions: CAPTIONS, audio: '#song', end: 12.98 },
+  { shots: [1.78, 6.15, 9.4, 12.52], captions: CAPTIONS, audio: '#song', end: 12.98 },
 ];
 // Your Higgsfield paper-heart animation. Put the MP4 next to this file with this name.
 // Keep its background plain (white or one flat color): the booth removes it automatically.
@@ -448,6 +448,8 @@ function placeFrame(i) {   // the camera moves down the strip, one frame at a ti
   f.hidden = false; $$('#bstrip .slot')[i].appendChild(f); if (cam.srcObject && cam.paused) cam.play().catch(() => {});
 }
 function slotReady(i) {   // set up frame i: your friend sees your half of this photo, you see the empty frame
+  showPose(i);
+  $('#sflash').classList.remove('go');
   placeFrame(i); $('#count').textContent = `${i + 1}/${N}`; $('#heartGuide').classList.toggle('on', HEART_GUIDE && i === HEART_FRAME); if (st.role === 'guest') { showStill('l', st.hostDev[i]); setLive('r'); } else { clearHalf('r', 'l’altra metà'); setLive('l'); }
 }
 
@@ -629,7 +631,7 @@ async function enter() {
   if (!(await camOn())) { st.phase = 'idle'; $('#start').disabled = false; setHint('Consenti l’accesso alla fotocamera, poi premi Inizia.'); return; }
   const guest = st.role === 'guest'; st.mySide = guest ? 'r' : 'l';
   setView('shooting'); setHint(''); $('#frame').classList.add('live');
-  (guest ? st.guestDev : st.hostDev).length = 0; st.raw = []; st.i = 0; clearStrip(); showPose(0); slotReady(0);
+  (guest ? st.guestDev : st.hostDev).length = 0; st.raw = []; st.i = 0; clearStrip(); slotReady(0);
   setTimeout(countdown, 350);
 }
 function countdown() {
@@ -652,7 +654,9 @@ function shoot(i) {
     if (heartCheck && st.heart) heart.busy = true;                                   // (keeps the sticker off until the animation is done)
     setThumb(i); placeFrame(null);                                                   // the frame fills in on the strip...
     if (heartCheck && st.heart) heart.play(st.heart, i).then(() => setThumb(i, false));   // ...the paper heart plays on it while you get ready for the next photo
-    if (i + 1 < N && st.phase === 'shooting') setTimeout(() => { if (st.phase === 'shooting') slotReady(i + 1); }, 650);   // ...and the camera moves down
+    if (i + 1 < N && st.phase === 'shooting') {
+      setTimeout(() => { if (st.phase === 'shooting') slotReady(i + 1); }, 80);
+    }
   }, 90);
 }
 function finishShoot() {
@@ -662,7 +666,7 @@ function finishShoot() {
 }
 function resetBooth() {
   if (song) song.pause(); st.phase = 'idle'; $('#frame').classList.remove('live'); $('#cueWrap').classList.add('hide'); $('#bar').style.width = 0; $$('#segs b').forEach(b => b.style.width = 0);
-  $('#start').disabled = false;  st.raw = []; st.i = 0; showPose(0);
+  $('#start').disabled = false;  st.raw = []; st.i = 0;
   if (st.role === 'guest') { st.guestDev = []; st.heart = null; clearStrip(); setView('gstart'); } else { st.hostDev = []; clearStrip(); setView('start'); } slotReady(0);
 }
 async function hostDone() {
@@ -813,7 +817,6 @@ function loop() {
   const P = PARTS[part], SHOTS = P.shots, t = song.currentTime;
   if (st.i < N && t >= SHOTS[st.i]) {
     shoot(st.i); st.i++;
-    if (st.i < N) showPose(st.i);
   }
   const i = Math.min(st.i, N - 1), a = i ? SHOTS[i - 1] : -2.4, k = clamp((t - a) / (SHOTS[i] - a), 0, 1);
   $('#bar').style.width = (st.i >= N ? 100 : k * 100) + '%';
@@ -825,7 +828,7 @@ async function boot() {
   for (const e of [$('#big'), $('#flash'), $('#sflash')]) e.addEventListener('animationend', () => e.classList.remove('pop', 'go'));   // so they don't replay when the camera moves down the strip
   $('#frame').style.setProperty('--gy', HEART_Y); $('#frame').style.setProperty('--gs', HEART_SIZE); clearStrip(); document.fonts.ready.then(tearAll); tearAll(); requestAnimationFrame(loop); heart.init();
   const q = new URLSearchParams(location.search), bid = q.get('b');
-  song = $(PARTS[part].audio); showPose(0);
+  song = $(PARTS[part].audio);
   song.addEventListener('playing', () => {
     if (st.phase === 'shooting') $('#cueWrap').classList.remove('hide');
   });
