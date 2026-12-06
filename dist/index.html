@@ -49,7 +49,7 @@ main {
   font-weight: 700;
 }
 .wordmark span { font-size: 1.65rem; line-height: 1; }
-h1, .pose-guide {
+h1, .lyric {
   font-family: var(--display);
   font-weight: 900;
   text-transform: uppercase;
@@ -136,14 +136,17 @@ h1 {
 }
 .stamp span:last-child { color: var(--accent); }
 .notes { width: min(100%, 248px); }
+.lyric { margin: 0; font-size: clamp(1.35rem, 2.15vw, 2rem); line-height: 1.03; }
+.song-credit { margin: 7px 0 0; color: var(--muted); font-size: .875rem; }
+.pose-cue { margin-top: 16px; }
 .guide-label {
   display: block;
-  margin: 0 0 4px;
+  margin: 0 0 2px;
   color: var(--accent);
   font-size: .875rem;
   font-weight: 700;
 }
-.pose-guide { margin: 0; font-size: clamp(1.35rem, 2.15vw, 2rem); line-height: 1.03; }
+.pose-guide { margin: 0; font-size: .875rem; }
 .progress { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; width: min(100%, 178px); margin-top: 12px; }
 .progress span { height: 4px; border-radius: 2px; background: #d3bac4; }
 .progress .current { background: var(--accent); }
@@ -226,8 +229,10 @@ function render() {
     '<p class="message" role="status" aria-live="polite"></p></section>' +
     '<figure class="strip" aria-label="Striscia con quattro pose"><div class="frames"></div>' +
     '<figcaption class="stamp"><span>Io + Mavi</span><span>♥</span></figcaption></figure>' +
-    '<aside class="notes"><div class="guide-label"></div><p class="pose-guide"></p>' +
+    '<aside class="notes"><blockquote class="lyric"></blockquote>' +
+    '<p class="song-credit"><cite>Fiore mio</cite> · Andrea Laszlo De Simone</p>' +
     '<div class="progress" aria-hidden="true"><span></span><span></span><span></span><span></span></div>' +
+    '<div class="pose-cue"><div class="guide-label"></div><p class="pose-guide"></p></div>' +
     '<label class="sound"><input type="checkbox"> Suono</label></aside>';
   app.querySelector('h1').textContent = title[state];
   app.querySelector('.description').textContent = description[state];
@@ -274,12 +279,15 @@ function addUpload(container) {
 }
 
 const posePrompts = ['Fai metà cuore', 'Guarda di lato', 'Mani sulle guance', 'Fatevi ridere'];
+const lyrics = ['Fiore mio, fiore della mia anima', 'per poterti stare vicino'];
 
 function updateGuide() {
   const capturing = state === 'shooting';
   const received = state === 'ready' || state === 'complete';
   const shots = state === 'complete' || state === 'ready' ? count :
     capturing ? active + Number(remaining === 0) : 0;
+  const secondQuote = received || (capturing && active >= 2);
+  app.querySelector('.lyric').textContent = '«' + lyrics[Number(secondQuote)] + '»';
   app.querySelector('.guide-label').textContent = received ? 'Scatti completati' :
     'Posa ' + (capturing ? active + 1 : 1) + ' di ' + count;
   app.querySelector('.pose-guide').textContent =
