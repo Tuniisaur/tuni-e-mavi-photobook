@@ -128,24 +128,25 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 button:disabled { opacity: .57; cursor: wait; }
 main {
   display: grid;
-  grid-template-columns: minmax(190px, 1fr) clamp(220px, min(calc((100svh - 78px) / 2), 28vw), 420px) minmax(165px, 1fr);
+  grid-template-columns: minmax(190px, 1fr) clamp(220px, min(calc((100svh - 78px) / 2), 30vw), 420px) minmax(165px, 1fr);
   align-items: center;
-  gap: clamp(24px, 3.7vw, 64px);
+  gap: clamp(24px, 3vw, 53px);
   width: min(100%, 1450px);
   min-height: 100svh;
   margin: auto;
   padding: 24px clamp(24px, 5vw, 88px);
 }
-.intro { max-width: 325px; }
+.intro { position: relative; max-width: 325px; }
 .wordmark {
   display: flex;
-  align-items: center;
-  gap: 7px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
   color: var(--accent);
   font-size: .875rem;
   font-weight: 700;
 }
-.wordmark span { font-size: 1.65rem; line-height: 1; }
+.wordmark span { font-size: 2rem; line-height: .9; }
 h1, .lyric {
   font-family: var(--display);
   font-weight: 700;
@@ -153,7 +154,7 @@ h1, .lyric {
   letter-spacing: -.015em;
 }
 h1 {
-  margin: 16px 0 15px;
+  margin: 9px 0 15px;
   font-size: clamp(2.25rem, 3.55vw, 3.75rem);
   line-height: .91;
   white-space: pre-line;
@@ -187,6 +188,8 @@ h1 {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+.actions .link { align-self: center; padding-inline: 5px; }
+main[data-state="shooting"] .intro .actions { position: absolute; top: 100%; }
 .message { margin: 8px 0 0; color: var(--accent); font-size: .9rem; }
 .message:empty { display: none; }
 .strip-stage {
@@ -233,6 +236,20 @@ h1 {
   text-shadow: 0 2px 12px #100c10;
   background: #16101644;
 }
+.pose-prompt {
+  position: absolute;
+  inset: auto 5px 5px;
+  justify-self: center;
+  max-width: calc(100% - 10px);
+  margin: 0;
+  border-radius: 2px;
+  padding: 2px 6px;
+  background: #211b1ebd;
+  color: #fff;
+  font-size: .75rem;
+  line-height: 1.3;
+  text-align: center;
+}
 .cell.flash::after { content: ""; position: absolute; inset: 0; background: #fff; animation: flash .4s ease-out forwards; }
 @keyframes flash { to { opacity: 0; } }
 .stamp {
@@ -250,21 +267,10 @@ h1 {
 .notes { width: min(100%, 248px); }
 .lyric { margin: 0; max-width: 13ch; font-size: clamp(1.45rem, 2.25vw, 2rem); line-height: .99; text-wrap: balance; }
 .song-credit { margin: 7px 0 0; color: var(--muted); font-size: .875rem; }
-.pose-cue { margin-top: 16px; }
-.guide-label {
-  display: block;
-  margin: 0 0 2px;
-  color: var(--accent);
-  font-size: .875rem;
-  font-weight: 700;
-}
-.pose-guide { margin: 0; font-size: .875rem; }
 .progress { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; width: min(100%, 178px); margin-top: 12px; }
 .progress span { height: 4px; border-radius: 2px; background: #d3bac4; }
 .progress .current { background: var(--accent); }
 .progress .done { background: var(--ink); }
-.sound { display: flex; align-items: center; gap: 6px; width: fit-content; margin-top: 18px; color: var(--muted); font-size: .875rem; cursor: pointer; }
-.sound input { width: 15px; height: 15px; margin: 0; accent-color: var(--accent); }
 .paper-feed { display: none; }
 main[data-state="complete"] .strip { animation: print-strip 1.55s cubic-bezier(.38,.09,.43,.98) both; }
 main[data-state="complete"] .paper-feed {
@@ -313,7 +319,7 @@ main[data-state="complete"] .paper-feed {
   .notes { width: min(100%, 245px); justify-self: center; }
   main[data-state="shooting"] .strip-stage { grid-row: 2; }
   main[data-state="shooting"] .notes { grid-row: 1; }
-  main[data-state="shooting"] .sound { margin-top: 10px; }
+  main[data-state="shooting"] .intro .actions { position: static; }
 }
 @media (prefers-reduced-motion: reduce) {
   .cell.flash::after { display: none; }
@@ -338,7 +344,6 @@ let active = 0;
 let remaining = 0;
 let stream = null;
 let audio = null;
-let sound = true;
 let run = 0;
 let message = '';
 let linkToShare = '';
@@ -348,16 +353,14 @@ video.muted = true;
 video.playsInline = true;
 
 const title = {
-  idle: 'Quattro pose\na distanza',
+  idle: '4 pose\nin due\na distanza',
   waiting: 'La tua metà\nti aspetta',
-  shooting: 'In posa',
   ready: 'Metà striscia\npronta',
   complete: 'Finalmente\ninsieme'
 };
 const description = {
   idle: 'Scatta la tua metà della striscia e invita Mavi a completarla.',
   waiting: 'Scatta quattro pose accanto alle foto che ti hanno mandato.',
-  shooting: 'Una foto al termine di ogni conto alla rovescia.',
   ready: 'Invia l’invito a Mavi. Troverà le tue foto e lo spazio per le sue.',
   complete: 'La vostra striscia è pronta da conservare o rimandare a chi l’ha iniziata.'
 };
@@ -365,7 +368,7 @@ const description = {
 function render() {
   app.dataset.state = state;
   document.body.dataset.participant = state !== 'ready' && first.length === count ? 'second' : 'first';
-  app.innerHTML = '<section class="intro"><div class="wordmark"><span aria-hidden="true">✦</span> Io &amp; Mavi</div>' +
+  app.innerHTML = '<section class="intro"><div class="wordmark">Io &amp; Mavi<span aria-hidden="true">✦</span></div>' +
     '<h1></h1><p class="description"></p><div class="actions"></div><div class="extras"></div>' +
     '<p class="message" role="status" aria-live="polite"></p></section>' +
     '<div class="strip-stage"><div class="paper-feed" aria-hidden="true"></div>' +
@@ -374,25 +377,25 @@ function render() {
     '<aside class="notes"><blockquote class="lyric"></blockquote>' +
     '<p class="song-credit"><cite>Fiore mio</cite> · Andrea Laszlo De Simone</p>' +
     '<div class="progress" aria-hidden="true"><span></span><span></span><span></span><span></span></div>' +
-    '<div class="pose-cue"><div class="guide-label"></div><p class="pose-guide"></p></div>' +
-    '<label class="sound"><input type="checkbox"> Suono</label><div class="actions print-actions" hidden></div></aside>';
-  app.querySelector('h1').textContent = title[state];
-  app.querySelector('.description').textContent = description[state];
+    '<div class="actions print-actions" hidden></div></aside>';
+  const shooting = state === 'shooting';
+  const introState = shooting ? (first.length === count ? 'waiting' : 'idle') : state;
+  app.querySelector('h1').textContent = title[introState];
+  const details = app.querySelector('.description');
+  details.textContent = description[introState];
+  details.hidden = shooting;
   app.querySelector('.message').textContent = message;
-  const checkbox = app.querySelector('.sound input');
-  checkbox.checked = sound;
-  checkbox.onchange = () => { sound = checkbox.checked; };
   const actions = app.querySelector('.actions');
   const extras = app.querySelector('.extras');
   if (state === 'idle' || state === 'waiting') {
     addButton(actions, state === 'waiting' ? 'Scatta la tua metà' : 'Inizia a scattare', 'primary', start);
     addUpload(extras);
   } else if (state === 'shooting') {
-    addButton(actions, 'Annulla', 'secondary', cancel);
+    addButton(actions, 'Annulla', 'link', cancel);
   } else if (state === 'ready') {
     if (location.protocol === 'https:') addButton(actions, 'Copia link', 'primary', copyInvite);
     addButton(actions, 'Scarica invito', location.protocol === 'https:' ? 'secondary' : 'primary', downloadInvite);
-    addButton(extras, 'Rifai gli scatti', 'link', () => reset(false));
+    addButton(actions, 'Rifai gli scatti', 'link', () => reset(false));
   } else {
     const printActions = app.querySelector('.print-actions');
     printActions.hidden = false;
@@ -432,10 +435,6 @@ function updateGuide() {
     capturing ? active + Number(remaining === 0) : 0;
   const secondQuote = received || (capturing && active >= 2);
   app.querySelector('.lyric').textContent = '«' + lyrics[Number(secondQuote)] + '»';
-  app.querySelector('.guide-label').textContent = received ? 'Scatti completati' :
-    'Posa ' + (capturing ? active + 1 : 1) + ' di ' + count;
-  app.querySelector('.pose-guide').textContent =
-    state === 'ready' ? 'Tocca a Mavi' : state === 'complete' ? 'La striscia è pronta' : posePrompts[capturing ? active : 0];
   const bars = app.querySelectorAll('.progress span');
   bars.forEach((bar, index) => {
     bar.classList.toggle('done', index < shots);
@@ -463,7 +462,10 @@ function renderFrames() {
         cell.append(video);
         const number = document.createElement('strong');
         number.textContent = remaining;
-        cell.append(number);
+        const prompt = document.createElement('p');
+        prompt.className = 'pose-prompt';
+        prompt.textContent = posePrompts[index];
+        cell.append(number, prompt);
       }
       row.append(cell);
     });
@@ -509,7 +511,6 @@ function cancel() {
 }
 
 function openAudio() {
-  if (!sound) return;
   try {
     const Audio = window.AudioContext || window.webkitAudioContext;
     if (Audio) {
@@ -520,7 +521,7 @@ function openAudio() {
 }
 
 function tone(frequencies, lifetime) {
-  if (!sound || !audio || audio.state !== 'running') return;
+  if (!audio || audio.state !== 'running') return;
   const start = audio.currentTime;
   const gain = audio.createGain();
   gain.gain.setValueAtTime(.001, start);
