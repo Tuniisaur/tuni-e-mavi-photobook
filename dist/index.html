@@ -208,6 +208,7 @@ body.done #page{opacity:0;pointer-events:none}
       <button class="btn link" id="retakeBtn" hidden>Rifai gli scatti</button>
       <button class="btn ghost" id="newBtn" hidden>Nuova striscia</button>
       <button class="btn" id="confirmShots" hidden>Crea invito</button>
+      <button class="btn ghost" id="restartReview" hidden>Ricomincia da capo</button>
       <button class="btn link" id="cancelRetake" hidden>Annulla</button>
     </div>
     <p id="linkTxt" hidden></p>
@@ -358,6 +359,7 @@ function setView(name, extra = {}) {
   for (const id of ['start', 'sendBtn', 'retakeBtn', 'newBtn', 'confirmShots', 'cancelRetake']) $('#' + id).hidden = !v.b.includes(id);
   const reviewing = name === 'review';
   $('#page').classList.toggle('reviewing', reviewing);
+  $('#restartReview').hidden = !reviewing || st.role !== 'host';
   $('#cityField').hidden = !reviewing;
   $$('.retake-shot').forEach(button => { button.hidden = !reviewing; });
   $('#confirmShots').textContent = st.role === 'guest' ? 'Completa la striscia' : 'Crea invito';
@@ -901,6 +903,17 @@ $('#confirmShots').addEventListener('click', () => {
   const city = cleanCity($('#cityInput').value);
   if (st.role === 'guest') { st.guestCity = city; guestDone(); }
   else { st.hostCity = city; hostDone(); }
+});
+$('#restartReview').addEventListener('click', async () => {
+  if (st.phase !== 'review' || st.role !== 'host') return;
+  st.date = null;
+  st.hostCity = '';
+  $('#cityInput').value = '';
+  resetBooth();
+  $('#start').disabled = true;
+  await camOn();
+  $('#start').disabled = false;
+  $('#start').focus();
 });
 $('#cancelRetake').addEventListener('click', () => {
   if (st.retake !== null && st.phase !== 'retakeDeveloping') showReview();
