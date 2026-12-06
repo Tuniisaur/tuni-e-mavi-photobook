@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>altra metà</title>
+<title>Tuni e Mavi Photobook</title>
 <meta name="description" content="Scatta la tua metà, manda il link e lascia che chi lo riceve completi la posa da dove si trova.">
 <meta property="og:title" content="Ti ho lasciato metà foto ♥">
 <meta property="og:description" content="Completa la posa in Altra metà">
@@ -20,7 +20,6 @@ button:focus-visible,canvas:focus-visible{outline:2px solid var(--ink);outline-o
 
 #page{position:relative;z-index:1;height:100vh;height:100dvh;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);justify-content:center;align-items:center;gap:clamp(24px,4vw,70px);padding:20px clamp(20px,4vw,64px);transition:opacity .5s}
 .intro{display:flex;flex-direction:column;gap:18px;align-self:center;justify-self:end;width:min(100%,330px);padding-bottom:4vh}
-.brand{font-size:13px;letter-spacing:.02em;color:#5a534c}
 h1{margin:0;font-stretch:72%;font-weight:800;font-size:clamp(38px,4.3vw,68px);line-height:.88;letter-spacing:-.01em;text-transform:uppercase}
 h1 .star{display:block;font-size:.95em;line-height:1;margin-bottom:.12em}
 h1 .l{display:block;white-space:nowrap}
@@ -168,7 +167,7 @@ body.done #page{opacity:0;pointer-events:none}
   #page{grid-template-columns:1fr;grid-template-rows:auto auto auto;gap:12px;padding:16px 16px 14px;align-content:start;align-items:stretch}
   .intro{gap:10px;padding:0;justify-self:stretch;width:auto}
   h1,h1.long{font-size:24px;line-height:.95}h1 .l{display:inline;margin-right:.25em;white-space:normal}h1 .star{display:inline;margin:0 6px 0 0}
-  .brand{display:none}.sub{font-size:13px;max-width:none}
+  .sub{font-size:13px;max-width:none}
   .btn{padding:11px 20px 10px;font-size:15px}
   .bstrip{--sw:min(calc((100dvh - 230px) / 1.995), 86vw)}
   .booth{justify-content:flex-start}
@@ -180,7 +179,7 @@ body.done #page{opacity:0;pointer-events:none}
   .pair{height:auto;justify-content:center;min-height:0;align-self:stretch;padding-bottom:4px}
   .stage{height:min(100%,calc((100vw - 32px) / .52))}
 }
-@media (max-height:560px) and (min-aspect-ratio:1/1){.sub,.brand{display:none}h1{font-size:40px}}
+@media (max-height:560px) and (min-aspect-ratio:1/1){.sub{display:none}h1{font-size:40px}}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition:none!important}}
 .track-credit{align-self:flex-start;margin:0;font-size:12px;line-height:1.35;color:#5a534c}
 @media (max-width:860px), (max-aspect-ratio:1/1){.track-credit{align-self:center;text-align:center}}
@@ -189,7 +188,6 @@ body.done #page{opacity:0;pointer-events:none}
 <body>
 <main id="page">
   <section class="intro">
-    <div class="brand" id="brand">altra metà</div>
     <h1 id="title"><span class="star">★</span><span class="l">4 pose</span><span class="l">1 brano</span><span class="l">2 città</span></h1>
     <p class="sub" id="sub"></p>
         <div class="controls">
@@ -327,7 +325,7 @@ const markMine = id => { try { localStorage.setItem(MINE, JSON.stringify([...min
 
 /* ---------- the intro panel ---------- */
 const VIEWS = {
-  start:   { t: ['4 pose', '1 brano', '2 città'], s: 'Scatta la tua metà di ogni foto a tempo di musica, poi manda il link. Chi lo riceve completa le pose sullo stesso ritmo, ovunque si trovi.', b: ['start'] },
+  start:   { t: ['4 pose', '1 brano', '2 città'], s: '', b: ['start'] },
   shooting:{ s: '', b: [] },
   saving:  { t: ['sviluppo', 'la tua metà'], s: '', b: [] },
   ready:   { t: ['la tua metà', 'è pronta'], s: 'Manda questo link a chi vuoi. Vedrà le tue pose e completerà le foto da dove si trova.', b: ['sendBtn', 'retakeBtn'], link: true },
@@ -822,7 +820,7 @@ function loop() {
 let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(tearAll, 120); });
 async function boot() {
   for (const e of [$('#big'), $('#flash'), $('#sflash')]) e.addEventListener('animationend', () => e.classList.remove('pop', 'go'));   // so they don't replay when the camera moves down the strip
-  $('#brand').textContent = BRAND; $('#frame').style.setProperty('--gy', HEART_Y); $('#frame').style.setProperty('--gs', HEART_SIZE); clearStrip(); document.fonts.ready.then(tearAll); tearAll(); requestAnimationFrame(loop); heart.init();
+  $('#frame').style.setProperty('--gy', HEART_Y); $('#frame').style.setProperty('--gs', HEART_SIZE); clearStrip(); document.fonts.ready.then(tearAll); tearAll(); requestAnimationFrame(loop); heart.init();
   const q = new URLSearchParams(location.search), bid = q.get('b');
   song = $(PARTS[part].audio); showPose(0);
   const oldLink = location.hash.startsWith('#invito=') ? location.hash.slice(8) : '';
